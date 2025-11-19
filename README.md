@@ -1,0 +1,2 @@
+# AI-Based-Peer-to-Peer-Lending-Platform-for-Farmers-and-Small-Scale-Enterprenuers
+The AI-Based Peer-to-Peer (P2P) Lending Platform is a web application designed to connect lenders directly with farmers and small-scale entrepreneurs, using Machine Learning to assess credit risk and loan eligibility.  The goal of this project is to make credit more accessible, transparent, and data-driven for underserved rural communities.
