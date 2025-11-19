@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P2P Lending Platform</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f9fc;
+            padding: 30px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        form {
+            max-width: 600px;
+            margin: auto;
+            padding: 30px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+        }
+        label {
+            font-weight: bold;
+            margin-top: 10px;
+            display: block;
+        }
+        select, input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .result {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #dff0d8;
+            border: 1px solid #d0e9c6;
+            border-radius: 8px;
+            color: #538a54;
+        }
+    </style>
+</head>
+<body>
+
+<h1>P2P Lending Platform</h1>
+
+<form id="loanForm">
+    <label for="loanStatus">Loan Status:</label>
+    <select id="loanStatus" name="loanStatus" required>
+        <option value="">-- Select Loan Status --</option>
+        <option value="Fully Paid">Fully Paid</option>
+        <option value="Current">Current</option>
+        <option value="Charged Off">Charged Off</option>
+        <option value="Default">Default</option>
+        <option value="Late (31-120 Days)">Late (31-120 Days)</option>
+        <option value="Late (16-30 Days)">Late (16-30 Days)</option>
+        <option value="In Grace Period">In Grace Period</option>
+    </select>
+
+    <label for="loanGrade">Loan Grade:</label>
+    <select id="loanGrade" name="loanGrade" required>
+        <option value="">-- Select Loan Grade --</option>
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+        <option value="E">E</option>
+        <option value="F">F</option>
+        <option value="G">G</option>
+    </select>
+
+    <label for="annualIncome">Annual Income (INR):</label>
+    <input type="number" id="annualIncome" name="annualIncome" required>
+
+    <label for="dtiRatio">Debt-to-Income Ratio (%):</label>
+    <input type="number" id="dtiRatio" name="dtiRatio" step="0.01" required>
+
+    <label for="creditScore">Credit Score (600-850):</label>
+    <input type="number" id="creditScore" name="creditScore" min="600" max="850" required>
+
+    <label for="employmentLength">Employment Length (years):</label>
+    <input type="number" id="employmentLength" name="employmentLength" required>
+
+    <label for="loanMonths">Loan Tenure (Months):</label>
+    <input type="number" id="loanMonths" name="loanMonths" required>
+
+    <button type="button" onclick="checkEligibility()">Check Eligibility</button>
+</form>
+
+<div id="result" class="result" style="display:none;"></div>
+
+<script>
+function checkEligibility() {
+    const loanStatus = document.getElementById('loanStatus').value.trim();
+    const loanGrade = document.getElementById('loanGrade').value.trim().toUpperCase();
+    const annualIncome = parseFloat(document.getElementById('annualIncome').value);
+    const dtiRatio = parseFloat(document.getElementById('dtiRatio').value);
+    const creditScore = parseInt(document.getElementById('creditScore').value);
+    const employmentLength = parseInt(document.getElementById('employmentLength').value);
+    const loanMonths = parseInt(document.getElementById('loanMonths').value);
+
+    const USD_TO_INR = 83;
+    const INTEREST_RATE = 12.0;
+    const maxCreditScore = 850;
+    const baseFactor = 0.45;
+
+    let eligibility = "❌ Not Eligible";
+    let loanAmount = 0;
+
+    if ((loanStatus === "Fully Paid" || loanStatus === "Current") && ["A", "B", "C"].includes(loanGrade)) {
+        if (annualIncome >= 25000 && dtiRatio <= 40 && creditScore >= 600 && employmentLength >= 1) {
+            eligibility = "✅ Eligible";
+
+            let dtiFactor = Math.max(0, (40 - dtiRatio) / 40);
+            loanAmount = (annualIncome * baseFactor) * (creditScore / maxCreditScore) * dtiFactor * USD_TO_INR;
+        }
+        else {
+            if (annualIncome < 25000) eligibility = "❌ Rejected - Low Income";
+            else if (dtiRatio > 40) eligibility = "❌ Rejected - High Debt-to-Income Ratio";
+            else if (creditScore < 600) eligibility = "❌ Rejected - Low Credit Score";
+            else if (employmentLength < 1) eligibility = "❌ Rejected - Insufficient Employment History";
+        }
+    } else if (["Charged Off", "Default", "Late (31-120 Days)", "Late (16-30 Days)"].includes(loanStatus)) {
+        eligibility = "❌ Rejected - Payment Issues";
+    } else if (["E", "F", "G"].includes(loanGrade)) {
+        eligibility = "❌ Rejected - Low Credit Grade";
+    } else if (loanStatus === "In Grace Period" && ["A", "B", "C", "D"].includes(loanGrade)) {
+        eligibility = "⚠️ Mismatched";
+    }
+
+    let emi = 0;
+    let totalInterest = 0;
+    let totalPayment = 0;
+
+    if (loanAmount > 0) {
+        const monthlyInterestRate = (INTEREST_RATE / 100) / 12;
+        emi = (loanAmount * monthlyInterestRate * Math.pow(1 + monthlyInterestRate, loanMonths)) / (Math.pow(1 + monthlyInterestRate, loanMonths) - 1);
+        totalPayment = emi * loanMonths;
+        totalInterest = totalPayment - loanAmount;
+    }
+
+    const resultDiv = document.getElementById('result');
+    resultDiv.style.display = "block";
+
+    resultDiv.innerHTML = ` 
+        <h3>Loan Application Result</h3>
+        <p><strong>Status:</strong> ${eligibility}</p>
+        <p><strong>Recommended Loan Amount:</strong> ₹${loanAmount.toFixed(2)}</p>
+        ${loanAmount > 0 ? `
+        <h3>Loan Details</h3>
+        <p><strong>EMI (Monthly Installment):</strong> ₹${emi.toFixed(2)}</p>
+        <p><strong>Total Interest Payable:</strong> ₹${totalInterest.toFixed(2)}</p>
+        <p><strong>Total Repayment Amount:</strong> ₹${totalPayment.toFixed(2)}</p>
+        ` : ''}
+    `;
+}
+</script>
+
+</body>
+</html>
